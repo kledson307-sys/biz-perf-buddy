@@ -1,4 +1,5 @@
 import { norm, parseNum } from "@/components/painel-ui";
+import { TIPOS_INTERNOS } from "./mecanicos";
 
 export type Grupo = "servicos" | "pecas";
 
@@ -6,9 +7,9 @@ export type Grupo = "servicos" | "pecas";
 export const ITENS: { k: string; nome: string; g: Grupo; re: RegExp; cod: string[] }[] = [
   { k: "limpar", nome: "Limpar", g: "servicos", re: /limp/, cod: ["LIMP001", "LIMPSIST", "LIMP05", "LIMP04", "LIMPFREIO", "LIMP08", "LIMP07", "LIMPCORRENTE", "LIMP10"] },
   { k: "alinhamento", nome: "Alinhamento & Balanceamento", g: "servicos", re: /alinh|balanc/, cod: ["0000170", "ALINHA01"] },
-  { k: "oxi", nome: "Oxi Capacete", g: "servicos", re: /oxi|capacete/, cod: ["OXICAP"] },
+  { k: "oxi", nome: "Oxi Capacete", g: "servicos", re: /oxi|capacete/, cod: ["OXICAP", "OXICAP."] },
   { k: "brazzo", nome: "Brazzo", g: "pecas", re: /brazzo/, cod: ["1350 117", "1350 195", "1350 218", "1350 249", "1350 288", "1350 299", "1350 327"] },
-  { k: "tunap", nome: "Tunap", g: "pecas", re: /tunap/, cod: ["F96500200B2", "MP104004400ABT", "MP10900500ABT", "47658", "TUNAP7000", "F37500200AT", "MF95700200X3T", "1299600150X6T", "259900145XT"] },
+  { k: "tunap", nome: "Tunap", g: "pecas", re: /tunap/, cod: ["F96500200B2", "MP104004400ABT", "MP10400400ABT", "MP10900500ABT", "47658", "TUNAP7000", "F37200200AT", "F37500200AT", "MP18300200W", "MF95700200X3T", "1299600150X6T", "259900145XT"] },
 ];
 export const GRUPO_NOME: Record<Grupo, string> = { servicos: "Serviços agregados", pecas: "Peças agregadas" };
 
@@ -53,10 +54,12 @@ function lerLista(rows: Cell[][], hi: number): Relatorio {
   const col = (re: RegExp) => head.findIndex((h) => re.test(h));
   const cCod = col(/^cod\.? ?item$|^codigo item$|^item$/), cDesc = col(/^descri/), cQtd = col(/^quantidade$|^qtde?\.?$/);
   const cFinal = col(/^preco final$|^valor final$|^valor total$/), cVend = col(/^vendedor$/), cDia = col(/^venda$|^data/);
+  const cTipo = col(/^tipo os$/);
   if (cCod < 0 || cQtd < 0 || cFinal < 0 || cVend < 0) throw new Error('O relatório de peças precisa das colunas "Cód. Item", "Quantidade", "Preço Final" e "Vendedor".');
   const porCod = new Map<string, Servico>();
   const dias: string[] = [];
   for (const r of rows.slice(hi + 1)) {
+    if (cTipo >= 0 && TIPOS_INTERNOS.has(txt(r[cTipo]).toUpperCase())) continue;
     const cod = txt(r[cCod]), nome = txt(r[cVend]);
     if (!cod || !nome) continue;
     const dia = cDia >= 0 ? dataISO(r[cDia]) : "";

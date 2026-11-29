@@ -1,4 +1,5 @@
 import { TIPOS_INTERNOS } from "@/lib/mecanicos";
+import { linhaRevisao } from "./revisoes";
 
 /** Faturamento por data real (dia → R$) e retornos por chassi, lidos das planilhas Faturamento de Peças e Passagens. */
 export type Diario = Record<string, { s?: number; p?: number }>;
@@ -29,7 +30,7 @@ export function pecasPorDia(raw: unknown[][], mes: string): Diario {
   return out;
 }
 
-type OsLinha = { os: string; data: string; tipo: string; chassi: string; placa: string; cliente: string; modelo: string; cons: string; prods: Set<string>; tmos: Set<string>; serv: number };
+type OsLinha = { os: string; data: string; tipo: string; chassi: string; placa: string; cliente: string; modelo: string; cons: string; prods: Set<string>; tmos: Set<string>; serv: number; revisao?: boolean };
 
 /** Passagens: uma linha por O.S. (sem internas), com data de encerramento e valor de serviço líquido. */
 export function osDasPassagens(raw: unknown[][]): OsLinha[] {
@@ -38,6 +39,7 @@ export function osDasPassagens(raw: unknown[][]): OsLinha[] {
   const h = raw[hi]!.map(n); const c = (x: string) => h.indexOf(x);
   const k = { os: h.findIndex((x) => /^id ?o\.?s\.?$/.test(x)), tipo: c("tipo"), chassi: c("chassi"), placa: c("placa"), cli: c("cliente"), mod: c("modelo"), cons: c("consultor"), prod: c("produtivo"), tmo: c("tmo ref."), enc: c("encerrada"), sv: c("serv. liquido") };
   const m = new Map<string, OsLinha>();
+  const desc = h.findIndex(x => /^tmo descri/.test(x));
   for (const r of raw.slice(hi + 1)) {
     const os = String(r[k.os] ?? "").trim(); if (!/\d/.test(os)) continue;
     const tipo = String(r[k.tipo] ?? "").trim().toUpperCase(); if (TIPOS_INTERNOS.has(tipo)) continue;
@@ -45,6 +47,7 @@ export function osDasPassagens(raw: unknown[][]): OsLinha[] {
     const o = m.get(os) ?? { os, data, tipo, chassi: String(r[k.chassi] ?? "").trim().toUpperCase(), placa: String(r[k.placa] ?? "").trim(), cliente: String(r[k.cli] ?? "").trim(), modelo: String(r[k.mod] ?? "").trim(), cons: String(r[k.cons] ?? "").trim(), prods: new Set<string>(), tmos: new Set<string>(), serv: 0 };
     const p = String(r[k.prod] ?? "").trim(); if (p) o.prods.add(p.toUpperCase());
     const t = String(r[k.tmo] ?? "").trim(); if (t) o.tmos.add(t);
+    if (linhaRevisao(tipo, t, desc >= 0 ? String(r[desc] ?? "") : "")) o.revisao = true;
     if (k.sv >= 0) o.serv = Math.max(o.serv, num(r[k.sv]));
     m.set(os, o);
   }
@@ -57,13 +60,10 @@ export function servicosPorDia(oss: OsLinha[], mes: string): Diario {
   return out;
 }
 
-/** Revisão programada (BSI, Revisão C7/M7 pelo TMO 0000105*, Revisão Moto 0000111/0000119) não conta como retorno. */
+/** Revisão programada reconhecida pela mesma regra das passagens não conta como retorno. */
 export function ehRevisao(tipo: string, tmos: Iterable<string>): boolean {
   if (tipo === "BS") return true;
-  const t = [...tmos];
-  if ((tipo === "C7" || tipo === "M7") && t.some((x) => x.startsWith("0000105"))) return true;
-  if (/^N/.test(tipo) && t.some((x) => x.startsWith("0000111") || x.startsWith("0000119"))) return true;
-  return false;
+  return [...tmos].some(x => linhaRevisao(tipo, x));
 }
 /** Tipos de O.S. de reparo/garantia que caracterizam retorno. */
 const REPARO = new Set(["C7", "M7", "C4", "MG", "NG", "N7", "N5", "NF"]);
@@ -77,7 +77,7 @@ export function retornosPorChassi(oss: OsLinha[], janela = 60): Retorno[] {
     lista.sort((a, b) => a.data.localeCompare(b.data) || a.os.localeCompare(b.os));
     for (let i = 1; i < lista.length; i++) {
       const o = lista[i]!, a = lista[i - 1]!; const d = diasEntre(a.data, o.data);
-      if (d < 0 || d > janela || !REPARO.has(o.tipo) || ehRevisao(o.tipo, o.tmos)) continue;
+      if (d < 0 || d > janela || !REPARO.has(o.tipo) || o.revisao || ehRevisao(o.tipo, o.tmos)) continue;
       out.push({ chassi: o.chassi, placa: o.placa, cliente: o.cliente, modelo: o.modelo, osAnterior: a.os, dataAnterior: a.data, tipoAnterior: a.tipo, os: o.os, data: o.data, tipo: o.tipo, dias: d,
         tecnico: [...o.prods].join(", "), tecnicoAnterior: [...a.prods].join(", "), consultor: o.cons });
     }

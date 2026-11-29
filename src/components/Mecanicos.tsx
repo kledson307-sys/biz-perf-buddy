@@ -96,7 +96,7 @@ export function Mecanicos({ mes, tot, dec, modo = "ver", lado }: { mes: string; 
         setPrevia({ tipo: "fat", rows: r.rows, periodo: r.periodo });
       } else {
         if (!ehPass) throw new Error('Este arquivo não é o relatório "Passagem tecnico+consultor" (precisa das colunas ID O.S., Consultor e Produtivo). Para faturamento use "Importar Faturamento".');
-        setPrevia({ tipo: "pass", r: lerPassagens(raw) });
+        setPrevia({ tipo: "pass", r: lerPassagens(raw, mes) });
       }
     } catch (e) { setMsg((e as Error).message); }
     if (fileFat.current) fileFat.current.value = "";

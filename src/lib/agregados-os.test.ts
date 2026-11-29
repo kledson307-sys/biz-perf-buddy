@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { agregadosDoFatServicos, agregadosDoFatPecas } from "@/lib/agregados-os";
+import { lerRanking } from "./agregados";
 
 const H = ["Consultor", "TMO Ref.", "ID O.S.", "Tipo", "Encerrada", "Serv. Líquido", "Consultor"];
 const L = (ref: string, os: number, tipo: string, login: string, v: number) => ["X", ref, os, tipo, "05/11/2026", v, login];
@@ -36,6 +37,22 @@ describe("agregados sem código", () => {
 });
 
 describe("agregadosDoFatPecas", () => {
+  it("importador da própria aba também exclui internas dos agregados gerais", () => {
+    const r = lerRanking([["Cód. Item", "Quantidade", "Preço Final", "Venda", "Vendedor", "Tipo Os"], ["F96500200B2", 1, 117, "26/11/2026", "P.BENIGNO", "N7"], ["F96500200B2", 2, 234, "26/11/2026", "P.BENIGNO", "IU"]]);
+    expect(r.servicos[0]?.qtd).toBe(1);
+  });
+  it("IU e NN só entram no complemento da campanha, nunca no agregado geral", () => {
+    const raw = [["Cód. Item", "Quantidade", "Preço Final", "Venda", "Vendedor", "Tipo Os"],
+      ["F96500200B2", 1, 117, "26/11/2026", "P.BENIGNO", "N7"],
+      ["F96500200B2", 2, 234, "26/11/2026", "P.BENIGNO", "IU"],
+      ["F96500200B2", 3, 351, "26/11/2026", "P.BENIGNO", "NN"]];
+    expect(agregadosDoFatPecas(raw)?.registros[0]?.qtd).toBe(1);
+    expect(agregadosDoFatPecas(raw, undefined, { apenasInternas: true })?.registros[0]?.qtd).toBe(5);
+  });
+  it.each(["MP10400400ABT", "F37200200AT", "MP18300200W"])("inclui o código Tunap auditado %s", codigo => {
+    const r = agregadosDoFatPecas([["Cód. Item", "Quantidade", "Preço Final", "Venda", "Vendedor", "Tipo Os"], [codigo, 1, 100, "26/11/2026", "P.BENIGNO", "N7"]]);
+    expect(r?.registros[0]).toMatchObject({ item: "tunap", qtd: 1, valor: 100 });
+  });
   it("soma Tunap/Brazzo do faturamento de peças por vendedor e dia, sem O.S. internas", () => {
     const raw = [
       ["Cód. Item", "Quantidade", "Preço Final", "Venda", "Vendedor", "Tipo Os"],

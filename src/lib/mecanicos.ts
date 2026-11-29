@@ -1,4 +1,5 @@
 import { div, norm, parseNum } from "@/components/painel-ui";
+import { linhaRevisao, type LinhaPassagem } from "./revisoes";
 
 export type MecRow = { nome: string; servicos: number; pecas: number };
 export type MecReport = { rows: MecRow[]; periodo: { ini: string; fim: string } | null };
@@ -26,21 +27,18 @@ export type CatKey = (typeof CATEGORIAS)[number]["k"];
 const CAT_KEYS: CatKey[] = CATEGORIAS.map(c => c.k);
 /** Tipos de O.S. internas: não contam passagem para ninguém. */
 export const TIPOS_INTERNOS = new Set(["IO", "IP", "IU", "IN", "NN", "ID"]);
-const COD_REV = new Set(["0000105", "00001050"]);
 const C4_T = new Set(["C4", "MG"]);
 const FUN_T = new Set(["CF", "C5", "MF", "MS"]);
 /** Moto: reparo pago N7/N5/NF; garantia NG. */
 const REP_MOTO = new Set(["N7", "N5", "NF"]);
-const REV_MOTO = new Set(["0000111", "0000119"]);
 
 /** Classifica as linhas (O.S., tipo, código) em O.S. distintas por categoria; cada O.S. conta uma vez. */
-export function classificar(linhas: { os: string; tipo: string; cod: string }[]): Required<Composicao> {
+export function classificar(linhas: LinhaPassagem[]): Required<Composicao> {
   const tipo = new Map<string, string>(); const rev = new Set<string>();
   for (const l of linhas) {
-    const t = l.tipo.trim().toUpperCase(); if (t && !tipo.has(l.os)) tipo.set(l.os, t);
-    const c = l.cod.replace(/[.\s]/g, "");
-    if ((t === "C7" || t === "M7") && COD_REV.has(c)) rev.add(l.os);
-    if (/^N/.test(t) && REV_MOTO.has(c)) rev.add(l.os); // Revisão Moto (0000111/0000119)
+    const t = l.tipo.trim().toUpperCase(); if (TIPOS_INTERNOS.has(t)) continue;
+    if (t && !tipo.has(l.os)) tipo.set(l.os, t);
+    if (linhaRevisao(t, l.cod, l.desc)) rev.add(l.os);
   }
   const de = (f: (t: string) => boolean) => [...tipo].filter(([, v]) => f(v)).map(([k]) => k);
   return {
@@ -178,10 +176,10 @@ export function ehRelatorioPassagens(raw: unknown[][]): boolean {
 }
 
 /** Conta passagens = O.S. distintas por pessoa (a O.S. se repete a cada serviço codificado nela). */
-export function lerPassagens(raw: unknown[][]): PassReport {
-  let cols: { os: number; cons: number; prod: number; tipo: number; cod: number } | null = null;
-  const linhas = new Map<string, { os: string; tipo: string; cod: string }[]>();
-  const linhasC = new Map<string, { os: string; tipo: string; cod: string }[]>();
+export function lerPassagens(raw: unknown[][], mes?: string): PassReport {
+  let cols: { os: number; cons: number; prod: number; tipo: number; cod: number; desc: number; enc: number } | null = null;
+  const linhas = new Map<string, LinhaPassagem[]>();
+  const linhasC = new Map<string, LinhaPassagem[]>();
   const seenM = new Map<string, Set<string>>(); // produtivo -> conjunto de O.S.
   const seenC = new Map<string, Set<string>>(); // consultor -> conjunto de O.S.
   const nomes = new Map<string, string>();
@@ -201,10 +199,12 @@ export function lerPassagens(raw: unknown[][]): PassReport {
     let row = row0;
     const h = row.map(x => norm(String(x ?? "").trim()).replace(/\s+/g, " "));
     const os = h.findIndex(x => /^id ?o\.?s\.?$/.test(x));
-    if (os >= 0) { cols = { os, cons: h.findIndex(x => x === "consultor"), prod: h.findIndex(x => x === "produtivo"), tipo: h.findIndex(x => /^tipo( ?(de )?o\.?s\.?)?$/.test(x)), cod: h.findIndex(x => /^(cod|codigo|cod\.? ?(do )?serv\w*|codigo (do )?servico|servico|operacao|tmo ?ref\.?)$/.test(x)) }; continue; }
+    if (os >= 0) { cols = { os, cons: h.findIndex(x => x === "consultor"), prod: h.findIndex(x => x === "produtivo"), tipo: h.findIndex(x => /^tipo( ?(de )?o\.?s\.?)?$/.test(x)), cod: h.findIndex(x => /^(cod|codigo|cod\.? ?(do )?serv\w*|codigo (do )?servico|servico|operacao|tmo ?ref\.?)$/.test(x)), desc: h.findIndex(x => /^tmo descri|^descricao( do servico)?$/.test(x)), enc: h.indexOf("encerrada") }; continue; }
     if (!cols) continue;
     const id = String(row[cols.os] ?? "").trim();
     if (!id || !/\d/.test(id)) continue;
+    const dia = cols.enc >= 0 ? diaPassagem(row[cols.enc]) : "";
+    if (mes && cols.enc >= 0 && !dia.startsWith(mes)) continue;
     if (cols.tipo >= 0 && TIPOS_INTERNOS.has(String(row[cols.tipo] ?? "").trim().toUpperCase())) continue;
     ids.add(id);
     if (cols.prod >= 0 && !String(row[cols.prod] ?? "").trim() && prodDaOs.has(id)) { row = [...row]; row[cols.prod] = prodDaOs.get(id); }
@@ -213,12 +213,12 @@ export function lerPassagens(raw: unknown[][]): PassReport {
       if (!nome) continue;
       const k = norm(nome).replace(/\s+/g, " ");
       nomes.set(k, nome.toUpperCase());
-      (map.get(k) ?? map.set(k, new Set()).get(k)!).add(id);
-      if (ci === cols.cons && cols.tipo >= 0) (linhasC.get(k) ?? linhasC.set(k, []).get(k)!).push({ os: id, tipo: String(row[cols.tipo] ?? ""), cod: cols.cod >= 0 ? String(row[cols.cod] ?? "") : "" });
-      if (ci === cols.prod && cols.tipo >= 0) (linhas.get(k) ?? linhas.set(k, []).get(k)!).push({ os: id, tipo: String(row[cols.tipo] ?? ""), cod: cols.cod >= 0 ? String(row[cols.cod] ?? "") : "" });
+      const vistos = map.get(k) ?? new Set<string>(); vistos.add(id); map.set(k, vistos);
+      const l: LinhaPassagem = { os: id, tipo: String(row[cols.tipo] ?? ""), cod: cols.cod >= 0 ? String(row[cols.cod] ?? "") : "", desc: cols.desc >= 0 ? String(row[cols.desc] ?? "") : "", dia };
+      if (cols.tipo >= 0) { const dest = ci === cols.cons ? linhasC : linhas; const lista = dest.get(k) ?? []; lista.push(l); dest.set(k, lista); }
     }
   }
-  const out = (m: Map<string, Set<string>>) => [...m.entries()].map(([k, s]) => ({ nome: nomes.get(k)!, passagens: s.size })).sort((a, b) => a.nome.localeCompare(b.nome));
+  const out = (m: Map<string, Set<string>>) => [...m.entries()].map(([k, s]) => ({ nome: nomes.get(k) ?? k, passagens: s.size })).sort((a, b) => a.nome.localeCompare(b.nome));
   const temTipo = cols?.tipo !== undefined && cols.tipo >= 0;
   const r = { temTipo, osIds: [...ids], mecanicos: out(seenM).map(m => temTipo ? { ...m, composicao: classificar(linhas.get(norm(m.nome).replace(/\s+/g, " ")) ?? []) } : m), consultores: out(seenC).map(c => temTipo ? { ...c, mix: classificarConsultor(linhasC.get(norm(c.nome).replace(/\s+/g, " ")) ?? [], consultorMoto(c.nome)) } : c) };
   if (!r.mecanicos.length && !r.consultores.length) throw new Error("Não encontrei passagens. O cabeçalho deve ter ID O.S., Consultor e Produtivo.");
@@ -226,35 +226,55 @@ export function lerPassagens(raw: unknown[][]): PassReport {
 }
 
 /** Mix de passagens por consultor (O.S. distintas). */
-export type MixCons = { bsi: string[]; rev: string[]; gar: string[]; rep: string[] };
+export type MixCons = { bsi: string[]; rev: string[]; gar: string[]; rep: string[]; dias?: Record<string, string> };
+const diaPassagem = (v: unknown) => {
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  const s = String(v ?? ""); const m = s.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : "";
+};
+/** Datas desconhecidas só entram quando o mês inteiro é coberto, nunca inventando o dia da O.S. */
+export function revisoesNoPeriodo(mix: MixCons, moto: boolean, de: string, ate: string, mes = de.slice(0, 7)): number {
+  const ids = new Set(moto ? (mix.rev ?? []) : [...(mix.bsi ?? []), ...(mix.rev ?? [])]);
+  const [y, m] = mes.split("-").map(Number);
+  const fim = `${mes}-${new Date(y ?? 0, m ?? 1, 0).getDate()}`;
+  const mesCompleto = de <= `${mes}-01` && ate >= fim;
+  return [...ids].filter(os => { const d = mix.dias?.[os]; return d ? (d >= de && d <= ate) : mesCompleto; }).length;
+}
 /** Pedro e Gilberto atendem Moto (regras próprias, sem BSI). */
 export const consultorMoto = (nome: string) => /\b(PEDRO|P\.?\s?BENIGNO|BENIGNO|GILBERTO)/.test(nome.toUpperCase());
-export function classificarConsultor(linhas: { os: string; tipo: string; cod: string }[], moto: boolean): MixCons {
+export function classificarConsultor(linhas: LinhaPassagem[], moto: boolean): MixCons {
   const tipo = new Map<string, string>(); const rev = new Set<string>();
+  const dias: Record<string, string> = {};
   for (const l of linhas) {
-    const t = l.tipo.trim().toUpperCase(); if (t && !tipo.has(l.os)) tipo.set(l.os, t);
-    const c = l.cod.replace(/[.\s]/g, "");
-    if (moto ? REV_MOTO.has(c) && /^N/.test(t) : (t === "C7" || t === "M7") && COD_REV.has(c)) rev.add(l.os);
+    const t = l.tipo.trim().toUpperCase(); if (TIPOS_INTERNOS.has(t)) continue;
+    if (t && !tipo.has(l.os)) tipo.set(l.os, t);
+    if (l.dia) dias[l.os] = l.dia;
+    if (linhaRevisao(t, l.cod, l.desc, moto)) rev.add(l.os);
   }
   const de = (f: (t: string) => boolean) => [...tipo].filter(([, v]) => f(v)).map(([k]) => k);
-  if (moto) return { bsi: [], rev: [...rev], gar: de(t => t === "NG"), rep: de(t => ["N7", "N5", "NF"].includes(t)).filter(o => !rev.has(o)) };
-  return { bsi: de(t => t === "BS"), rev: [...rev], gar: de(t => C4_T.has(t)), rep: de(t => t === "C7").filter(o => !rev.has(o)) };
+  const datas = Object.keys(dias).length ? { dias } : {};
+  if (moto) return { bsi: [], rev: [...rev], gar: de(t => t === "NG"), rep: de(t => ["N7", "N5", "NF"].includes(t)).filter(o => !rev.has(o)), ...datas };
+  return { bsi: de(t => t === "BS"), rev: [...rev], gar: de(t => C4_T.has(t)), rep: de(t => t === "C7" || t === "M7").filter(o => !rev.has(o)), ...datas };
 }
 
 export type FatTecnicos = { rows: { nome: string; servicos: number; pecas: number }[]; semApontamento: { servicos: number; pecas: number } };
 
 /** Do relatório analítico "O.S. Fechadas" (Produtivo | Tipo | Serv. Líquido | Itens Líquido): M.O. e peças por técnico, sem O.S. internas.
  *  Linhas sem Produtivo ficam em "Sem apontamento" (igual ao "Faturamento Líquido dos Produtivos" da DMS). */
-export function tecnicosDoFatServicos(raw: unknown[][]): FatTecnicos | null {
+export function tecnicosDoFatServicos(raw: unknown[][], mes?: string): FatTecnicos | null {
   const low = (x: unknown) => norm(String(x ?? "").trim()).replace(/\s+/g, " ");
   const hi = raw.findIndex(r => { const h = r.map(low); return h.includes("produtivo") && h.some(x => /^serv\.? liq/.test(x)) && h.some(x => /^itens liq/.test(x)); });
   if (hi < 0) return null;
-  const h = raw[hi]!.map(low);
+  const header = raw[hi]; if (!header) return null;
+  const h = header.map(low);
   const cP = h.indexOf("produtivo"), cS = h.findIndex(x => /^serv\.? liq/.test(x)), cI = h.findIndex(x => /^itens liq/.test(x)), cT = h.indexOf("tipo");
+  const cEnc = h.indexOf("encerrada");
   const map = new Map<string, { nome: string; servicos: number; pecas: number }>(); const sem = { servicos: 0, pecas: 0 };
   for (const r of raw.slice(hi + 1)) {
     if (cT >= 0 && TIPOS_INTERNOS.has(String(r[cT] ?? "").trim().toUpperCase())) continue;
-    const s = money(r[cS]), p = money(r[cI]);
+    if (mes && cEnc >= 0 && !diaPassagem(r[cEnc]).startsWith(mes)) continue;
+    // Serviços C1 pertencem à Estética, não à produção mecânica; peças continuam na apuração oficial existente.
+    const s = cT >= 0 && String(r[cT]).trim().toUpperCase() === "C1" ? 0 : money(r[cS]), p = money(r[cI]);
     if (!s && !p) continue;
     const nome = String(r[cP] ?? "").trim();
     if (!nome) { sem.servicos += s; sem.pecas += p; continue; }

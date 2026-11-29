@@ -1,5 +1,13 @@
 # Roadmap — melhorias aprovadas na varredura das 10 abas
 
+## Correções da auditoria
+- [x] Incluir vendas IU/NN somente na Copa TUNAP, sem alterar os totais dos outros agregados e das vendas principais.
+- [x] Corrigir faturamento de técnicos sem misturar serviços de Estética e conferir o acumulado atual de Flávio.
+- [x] Unificar reconhecimento de revisões por código/descrição em passagens e retornos; recalcular Copa TUNAP com os relatórios e validar cortes completos/parciais.
+- [x] Conferir executivos das vendas de Estética sem identificação, mantendo pendentes quando a fonte não informa.
+- [ ] Identificar os seis executivos de Estética: bloqueado pela coluna Executivo Vendas vazia na planilha online.
+- [ ] Conciliar contagem manual de revisões (Pedro 195/Gilberto 254) com O.S. distintas do relatório até 26/11 (196/256): depende da lista de O.S. considerada na conferência manual; não forçar totais.
+
 ## Atualizações diárias aprovadas
 - [x] Reconhecer agregados pela descrição somente quando o código estiver vazio, mantendo LIMP10 em Limpar.
 - [x] Integrar O.S. abertas diárias ao Controle, preservando previsões/status e baixando ausências apenas de lista completa confirmada.

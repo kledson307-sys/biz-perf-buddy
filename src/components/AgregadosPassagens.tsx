@@ -21,7 +21,7 @@ export function AgregadosPassagens({ allCons, ini, end, onDone }: { allCons: Con
       const XLSX = await import("xlsx");
       const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
       const raw = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[wb.SheetNames[0]!]!, { header: 1, raw: true, defval: "" });
-      const r = lerPassagens(raw);
+      const r = lerPassagens(raw, ini.slice(0, 7));
       const map = new Map(allCons.map((c) => [chave(c.nome), c.id]));
       const logins = allCons.map((c) => c.nome);
       setPrev(r.consultores.map((c) => { const nome = casarConsultor(c.nome, logins) ?? c.nome; return { ...c, nome, id: map.get(chave(nome)) }; }));

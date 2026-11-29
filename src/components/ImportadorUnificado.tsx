@@ -18,6 +18,7 @@ import { registrarUpdate } from "@/lib/update-log";
 import { agregadosDoFatServicos, agregadosDoFatPecas } from "@/lib/agregados-os";
 import { splitCods } from "@/lib/agregados";
 import { norm } from "@/components/painel-ui";
+import { salvarInternasTunap } from "@/lib/campanha-tunap-save";
 
 type Achado = {
   arquivo: string; resumo: string; raw?: unknown[][];
@@ -82,9 +83,9 @@ export function ImportadorUnificado({ mes, onDone }: { mes: string; onDone?: () 
       }
       const pa = abas.find((a) => ehRelatorioPassagens(a.raw));
       if (pa) {
-        const r = lerPassagens(pa.raw); const ret = retornosPorChassi(osDasPassagens(pa.raw)).length;
+        const r = lerPassagens(pa.raw, mes); const ret = retornosPorChassi(osDasPassagens(pa.raw)).length;
         const fat = ehFatServicos(pa.raw) ? lerFatServicos(pa.raw) : null;
-        const tec = tecnicosDoFatServicos(pa.raw);
+        const tec = tecnicosDoFatServicos(pa.raw, mes);
         const { data: cods } = await supabase.from("agg_codes").select("item,codigos");
         const agg = agregadosDoFatServicos(pa.raw, cods?.length ? Object.fromEntries(cods.map((c) => [c.item, splitCods(c.codigos)])) : undefined);
         const destinos = ["Técnicos: passagens e mix", "Consultores: passagens e mix", "Oficina: serviços por dia e retornos", "Controle O.S.: baixa das faturadas", "Acessórios & Estética: faturado DMS e baixa das vendas a faturar"];
@@ -162,7 +163,7 @@ export function ImportadorUnificado({ mes, onDone }: { mes: string; onDone?: () 
           if (undo.pecas === undefined) { const { data: pv } = await supabase.from("parts_items").select("mes,itens,nome,at").eq("mes", mes).maybeSingle(); undo.pecas = pv ?? null; }
           const { error } = await supabase.from("parts_items").upsert({ mes, itens: a.pecas as never, nome, at: new Date().toISOString() }, { onConflict: "user_id,mes" });
           if (error) throw error; feitos.push("Peças por item");
-          if (a.raw) { await salvarOficinaMes(mes, { diario: pecasPorDia(a.raw, mes), fonte: "p" }); feitos.push("Peças por dia"); }
+          if (a.raw) { await salvarOficinaMes(mes, { diario: pecasPorDia(a.raw, mes), fonte: "p" }); await salvarInternasTunap(a.raw, mes); feitos.push("Peças por dia e vendas internas exclusivas da Copa TUNAP"); }
         }
         if (a.tipo === "passagens" && a.pass) { await salvarPassagens(a.pass, mes); feitos.push("Passagens (técnicos, mix e consultores)");
           if (a.raw) { const oss = osDasPassagens(a.raw); await salvarOficinaMes(mes, { diario: servicosPorDia(oss, mes), fonte: "s", retornos: retornosPorChassi(oss) }); feitos.push("Serviços por dia e retornos por chassi");

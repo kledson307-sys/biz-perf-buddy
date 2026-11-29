@@ -67,7 +67,7 @@ export function agregadosDoFatServicos(raw: unknown[][], codigos?: Record<string
  * Agregados de PEÇAS (Brazzo, Tunap…) dentro do "Faturamento de Peças": cada linha com Cód. Item do catálogo
  * soma a Quantidade e o Preço Final para o vendedor (login) no dia da Venda. O.S. internas ficam fora.
  */
-export function agregadosDoFatPecas(raw: unknown[][], codigos?: Record<string, string[]>) {
+export function agregadosDoFatPecas(raw: unknown[][], codigos?: Record<string, string[]>, opcoes: { apenasInternas?: boolean } = {}) {
   const hi = raw.findIndex((r) => { const h = r.map(low); return h.includes("cod. item") && h.includes("preco final") && h.includes("venda"); });
   if (hi < 0) return null;
   const h = raw[hi]!.map(low);
@@ -79,7 +79,8 @@ export function agregadosDoFatPecas(raw: unknown[][], codigos?: Record<string, s
   for (const r of raw.slice(hi + 1)) {
     const codigo = normCod(txt(r[cCod])); const item = porCod.get(codigo);
     if (!item) continue;
-    if (cTipo >= 0 && TIPOS_INTERNOS.has(txt(r[cTipo]).toUpperCase())) continue;
+    const tipo = cTipo >= 0 ? txt(r[cTipo]).toUpperCase() : "";
+    if (opcoes.apenasInternas ? !["IU", "NN"].includes(tipo) : TIPOS_INTERNOS.has(tipo)) continue;
     const dia = iso(r[cDia]); const nome = nomeVendedor(txt(r[cVend]));
     if (!dia || !nome || naoVendeAgregado(nome)) continue;
     const k = `${nome}|${item}|${codigo}|${dia}`;

@@ -1,12 +1,13 @@
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Barra, Box, Kpi, Tabela, brl, div, norm, parseNum, pct, tone, uni } from "./painel-ui";
 import { GRUPO_NOME, ITENS, naoVende, naoVendeAgregado, splitCods, bonusLimpar, BONUS_LIMPAR_UN, potencialNaMesa, type Grupo } from "@/lib/agregados";
 import { AgregadosImport } from "./AgregadosImport";
 import { AgregadosIA } from "./AgregadosIA";
 import { registrarUpdate } from "@/lib/update-log";
-import { consultorMoto, type MixCons } from "@/lib/mecanicos";
-import { BASE_TUNAP, CAMPANHA_TUNAP, mesesCheios, premioTunap } from "@/lib/campanha-tunap";
+import { consultorMoto, revisoesNoPeriodo, type MixCons } from "@/lib/mecanicos";
+import { CAMPANHA_TUNAP, internasNoPeriodo, premioTunap, type InternaTunap } from "@/lib/campanha-tunap";
+import { todasPaginas } from "@/lib/paginas";
 
 /** Un./passagem de revisão: Carro = BSI + Revisão C7; Moto = Revisão N7. */
 const aprovFmt = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " un/pass";
@@ -24,6 +25,7 @@ type Props = {
 export function Agregados({ mes, cons, allCons, tot, dec, deptName, reloadCons, relatorio, modo = "ver" }: Props & { modo?: "ver" | "importar" | "metas" }) {
   const [sub, setSub] = useState<"servicos" | "pecas" | "ia" | "importar" | "metas">("servicos");
   const [sales, setSales] = useState<ASale[]>([]);
+  const [internas, setInternas] = useState<InternaTunap[]>([]);
   const [goals, setGoals] = useState<AGoal[]>([]);
   const [visits, setVisits] = useState<AVisit[]>([]);
   const [mix, setMix] = useState<Map<string, MixCons>>(new Map());
@@ -37,18 +39,23 @@ export function Agregados({ mes, cons, allCons, tot, dec, deptName, reloadCons, 
   const [de, setDe] = useState(ini), [ate, setAte] = useState(end);
   useEffect(() => { setDe(ini); setAte(end); }, [ini, end]);
   const periodo = de !== ini || ate !== end;
+  const loadVersion = useRef(0);
   const load = useCallback(async () => {
-    const [s, g, v, c] = await Promise.all([
-      supabase.from("agg_sales").select("consultant_id,dia,item,codigo,qtd,valor").gte("dia", de).lte("dia", ate),
+    const version = ++loadVersion.current;
+    const [s, g, v, c, it, mx, mm] = await Promise.all([
+      todasPaginas((a, b) => supabase.from("agg_sales").select("consultant_id,dia,item,codigo,qtd,valor").gte("dia", de).lte("dia", ate).order("id").range(a, b)),
       supabase.from("agg_goals").select("consultant_id,item,meta_qtd,meta_valor").eq("mes", mes),
       supabase.from("agg_visits").select("consultant_id,dia,passagens").gte("dia", de).lte("dia", ate),
       supabase.from("agg_codes").select("item,codigos"),
+      supabase.from("oficina_mes").select("diario").gte("mes", `tunap-interno-${de.slice(0, 7)}`).lte("mes", `tunap-interno-${ate.slice(0, 7)}`),
+      supabase.from("cons_mix").select("nome,composicao").eq("mes", mes),
+      supabase.from("cons_mix").select("mes,nome,composicao").gte("mes", de.slice(0, 7)).lte("mes", ate.slice(0, 7)),
     ]);
-    const mx = await supabase.from("cons_mix").select("nome,composicao").eq("mes", mes);
+    if (version !== loadVersion.current) return;
     setMix(new Map((mx.data ?? []).map((r) => [r.nome.trim().toUpperCase(), r.composicao as unknown as MixCons])));
-    const mm = await supabase.from("cons_mix").select("mes,nome,composicao").gte("mes", de.slice(0, 7)).lte("mes", ate.slice(0, 7));
     setMixMeses((mm.data ?? []).map((r) => ({ mes: r.mes, nome: r.nome.trim().toUpperCase(), m: r.composicao as unknown as MixCons })));
-    setSales((s.data ?? []).map((x) => ({ ...x, qtd: +x.qtd, valor: +x.valor })));
+    setSales(s.map((x) => ({ ...x, qtd: +x.qtd, valor: +x.valor })));
+    setInternas((it.data ?? []).flatMap(x => (x.diario as unknown as { registros?: InternaTunap[] }).registros ?? []));
     setGoals((g.data ?? []).map((x) => ({ ...x, meta_qtd: +x.meta_qtd, meta_valor: +x.meta_valor })));
     setVisits((v.data ?? []).map((x) => ({ ...x, passagens: +x.passagens })));
     const salvo = new Map((c.data ?? []).map((x) => [x.item, splitCods(x.codigos)]));
@@ -62,14 +69,14 @@ export function Agregados({ mes, cons, allCons, tot, dec, deptName, reloadCons, 
   const stat = (ids: string[], items: string[]) => {
     const idSet = new Set(ids), itSet = new Set(items);
     let qtd = 0, valor = 0, mq = 0, mv = 0, pass = 0;
-    for (const s of sales) if (idSet.has(s.consultant_id) && itSet.has(s.item)) { qtd += s.qtd; valor += s.valor; }
+    for (const s of sales) if (s.dia >= de && s.dia <= ate && idSet.has(s.consultant_id) && itSet.has(s.item)) { qtd += s.qtd; valor += s.valor; }
     for (const g of goals) if (idSet.has(g.consultant_id) && itSet.has(g.item)) { mq += g.meta_qtd; mv += g.meta_valor; }
     for (const c of cons) if (idSet.has(c.id)) {
       const nm = c.nome.trim().toUpperCase();
       const doPeriodo = periodo ? mixMeses.filter((r) => r.nome === nm) : [];
-      if (doPeriodo.length) { for (const r of doPeriodo) pass += consultorMoto(c.nome) ? (r.m.rev?.length ?? 0) : (r.m.bsi?.length ?? 0) + (r.m.rev?.length ?? 0); continue; }
+      if (doPeriodo.length) { for (const r of doPeriodo) pass += revisoesNoPeriodo(r.m, consultorMoto(c.nome), de, ate, r.mes); continue; }
       const m = mix.get(nm);
-      if (m) pass += consultorMoto(c.nome) ? (m.rev?.length ?? 0) : (m.bsi?.length ?? 0) + (m.rev?.length ?? 0);
+      if (m) pass += revisoesNoPeriodo(m, consultorMoto(c.nome), de, ate, mes);
       else for (const v of visits) if (v.consultant_id === c.id) pass += v.passagens;
     }
     const projQ = div(qtd, dec) * tot, projV = div(valor, dec) * tot;
@@ -164,15 +171,13 @@ export function Agregados({ mes, cons, allCons, tot, dec, deptName, reloadCons, 
         </section>;
       })()}
       {!relatorio && (sub === "servicos" || sub === "pecas") && (() => {
-        // Meses fechados da campanha vêm da base apurada no DMS; demais meses, dos dados importados (revisões somadas mês a mês).
-        const base = mesesCheios(de, ate).filter((k) => BASE_TUNAP[k]);
-        const fora = (dia: string) => !base.includes(dia.slice(0, 7));
+        // Campanha e demais agregados usam os mesmos registros importados, sem totais fixos que ocultem correções.
         const linhas = consAgg.map((c) => {
           const nome = c.nome.trim().toUpperCase(), moto = consultorMoto(c.nome);
-          let qtd = 0, valor = 0, pass = 0;
-          for (const s of sales) if (s.consultant_id === c.id && s.item === "tunap" && fora(s.dia)) { qtd += s.qtd; valor += s.valor; }
-          for (const r of mixMeses) if (r.nome === nome && !base.includes(r.mes)) pass += moto ? (r.m.rev?.length ?? 0) : (r.m.bsi?.length ?? 0) + (r.m.rev?.length ?? 0);
-          for (const k of base) { const b = BASE_TUNAP[k]![nome]; if (b) { pass += b[0]; qtd += b[1]; valor += b[2]; } }
+          const interna = internasNoPeriodo(internas, nome, de, ate);
+          let qtd = interna.qtd, valor = interna.valor, pass = 0;
+          for (const s of sales) if (s.dia >= de && s.dia <= ate && s.consultant_id === c.id && s.item === "tunap") { qtd += s.qtd; valor += s.valor; }
+          for (const r of mixMeses) if (r.nome === nome) pass += revisoesNoPeriodo(r.m, moto, de, ate, r.mes);
           return { c, moto, pass, qtd, valor, p: premioTunap(moto ? "moto" : "auto", qtd, pass) };
         }).filter((x) => x.pass > 0 || x.qtd > 0).sort((a, b) => b.p.conv - a.p.conv);
         const tp = linhas.reduce((n, x) => n + x.pass, 0), tq = linhas.reduce((n, x) => n + x.qtd, 0), tv = linhas.reduce((n, x) => n + x.valor, 0);
@@ -196,7 +201,7 @@ export function Agregados({ mes, cons, allCons, tot, dec, deptName, reloadCons, 
             <div className="rounded-lg border border-primary/50 bg-primary/5 p-2"><b>Confraternização da loja</b> · {aprov(tq, tp)}<br />{loja.atual ? <span className="text-success">🎉 {loja.atual.premio} ({brl(loja.atual.valor)})</span> : <span className="text-muted-foreground">Ainda não destravada</span>}{loja.prox && <><br /><span className="text-warning">Faltam {uni(loja.faltam)} un para: {loja.prox.premio}</span></>}</div>
             {linhas.map((x) => <div key={x.c.id} className={`rounded-lg border p-2 ${x.p.atual ? "border-success/50 bg-success/5" : "border-border"}`}><b>{x.c.nome}</b> · {x.moto ? "Moto" : "Carro"}<br />{x.p.atual ? <span className="text-success">🏆 {x.p.atual.premio} ({brl(x.p.atual.valor)})</span> : <span className="text-muted-foreground">Nenhum prêmio ainda</span>}{x.p.prox ? <><br /><span className="text-warning">Faltam {uni(x.p.faltam)} un para: {x.p.prox.premio}</span></> : <><br /><span className="text-success">Faixa máxima atingida</span></>}</div>)}
           </div>
-          <p className="mt-1 text-[10px] text-muted-foreground">Revisões = passagens de revisão (Carro: BSI + Revisão; Moto: Revisão). Faixas: Moto 1,0/1,5/2,0 · Carro 1,0/1,5/1,8 · Loja 1,0/1,5/2,0 un/pass. Valores = teto do regulamento; pagamento em dez/2026.</p>
+          <p className="mt-1 text-[10px] text-muted-foreground">Vendas IU/NN incluídas somente na campanha. Revisões = passagens de revisão (Carro: BSI + Revisão; Moto: Revisão). Faixas: Moto 1,0/1,5/2,0 · Carro 1,0/1,5/1,8 · Loja 1,0/1,5/2,0 un/pass. Valores = teto do regulamento; pagamento em dez/2026.</p>
         </details>;
       })()}
       {sub === "ia" && <AgregadosIA mes={mes} cons={consAgg} tot={tot} dec={dec} stat={stat} deptName={deptName} />}

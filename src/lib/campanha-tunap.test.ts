@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { premioTunap } from "./campanha-tunap";
+import { internasNoPeriodo, premioTunap } from "./campanha-tunap";
 
 describe("Copa Tunap", () => {
+  it("inclui as 6 unidades internas do Pedro apenas no período da campanha", () => {
+    const r = internasNoPeriodo([{ nome: "P.BENIGNO", dia: "2026-07-30", qtd: 1, valor: 116.51 }, { nome: "P.BENIGNO", dia: "2026-08-31", qtd: 2, valor: 211.49 }, { nome: "P.BENIGNO", dia: "2026-09-22", qtd: 2, valor: 211.51 }, { nome: "P.BENIGNO", dia: "2026-10-27", qtd: 1, valor: 117.26 }], "P.BENIGNO", "2026-07-01", "2026-11-26");
+    expect(r.qtd).toBe(6); expect(389 + r.qtd).toBe(395);
+  });
   it("moto com 1,89 garante meta 1,5 e faltam 8 para 2,0", () => {
     const r = premioTunap("moto", 136, 72);
     expect(r.atual?.valor).toBe(3000);

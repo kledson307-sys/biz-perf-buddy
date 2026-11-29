@@ -5,6 +5,8 @@ import { GRUPO_NOME, ITENS, distribuir, lerRanking, normCod, splitCods, type Rel
 import { registrarUpdate } from "@/lib/update-log";
 import { mesTravado, msgTravado } from "@/lib/month-lock";
 import { AgregadosPassagens } from "./AgregadosPassagens";
+import { ehFatPecas } from "@/lib/faturamento-historico";
+import { salvarInternasTunap } from "@/lib/campanha-tunap-save";
 
 type Cons = { id: string; nome: string; department_id: string | null };
 const br = (d: string) => d.split("-").reverse().join("/");
@@ -14,6 +16,7 @@ export function AgregadosImport({ allCons, codigos, ini, end, onDone }: {
 }) {
   const hoje = new Date().toISOString().slice(0, 10);
   const [rel, setRel] = useState<Relatorio | null>(null);
+  const [rawPecas, setRawPecas] = useState<(string | number)[][] | null>(null);
   const [arquivo, setArquivo] = useState("");
   const [txt, setTxt] = useState("");
   const [dia, setDia] = useState(hoje >= ini && hoje <= end ? hoje : end);
@@ -53,6 +56,7 @@ export function AgregadosImport({ allCons, codigos, ini, end, onDone }: {
   const ler = (rows: (string | number)[][], nome: string) => {
     try {
       const r = lerRanking(rows);
+      setRawPecas(ehFatPecas(rows) ? rows : null);
       setRel(r); setArquivo(nome);
       setMsg(r.periodo ? "" : "Não encontrei o período no relatório — escolha a data abaixo.");
     } catch (e) { setRel(null); setMsg((e as Error).message); }
@@ -97,6 +101,7 @@ export function AgregadosImport({ allCons, codigos, ini, end, onDone }: {
         const up = await supabase.from("agg_sales").upsert(rows, { onConflict: "consultant_id,dia,item,codigo" });
         if (up.error) throw up.error;
       }
+      if (rawPecas) await salvarInternasTunap(rawPecas, periodo.fim.slice(0, 7));
       setMsg(`Importado: ${rows.length} lançamentos de ${br(periodo.ini)} a ${br(periodo.fim)}. Importar de novo o mesmo período substitui os valores.`);
       await registrarUpdate("Agregados (importação)", periodo.fim.slice(0, 7));
       setRel(null); setTxt(""); setArquivo("");
