@@ -11,6 +11,7 @@ import farois from "@/assets/hero-farois.jpg";
 import { CartaoAgendamento } from "@/components/CartaoAgendamento";
 import { RelatorioExecutivo } from "@/components/RelatorioExecutivo";
 import { fatorNps, npsPorMarca } from "@/lib/comissoes";
+import { projetarComOs } from "@/lib/os-projecao";
 
 type L = { c: { id: string; nome: string; department_id: string | null }; servicos: number; pecas: number; mS: number; mP: number; perf: number; projPct: number };
 type D = { nome: string; servicos: number; pecas: number; meta: number; projPct: number };
@@ -97,9 +98,8 @@ export function Cockpit({ linhas, porDept, mes, tot, dec, soPecas, setTab, sales
     const so = soPecas(l.c.nome); const o = os[l.c.id] ?? { s: 0, p: 0 };
     return { s: a.s + (so ? 0 : l.servicos), p: a.p + l.pecas, ms: a.ms + (so ? 0 : l.mS), mp: a.mp + l.mP, os: a.os + (so ? 0 : o.s), op: a.op + o.p };
   }, { s: 0, p: 0, ms: 0, mp: 0, os: 0, op: 0 });
-  const proj = (v: number) => (dec ? div(v, dec) * tot : 0);
-  const pS = proj(t.s + (comOs ? t.os : 0)), pP = proj(t.p + (comOs ? t.op : 0));
-  const altS = proj(t.s + (comOs ? 0 : t.os)), altP = proj(t.p + (comOs ? 0 : t.op));
+  const pS = projetarComOs(t.s, comOs ? t.os : 0, dec, tot), pP = projetarComOs(t.p, comOs ? t.op : 0, dec, tot);
+  const altS = projetarComOs(t.s, comOs ? 0 : t.os, dec, tot), altP = projetarComOs(t.p, comOs ? 0 : t.op, dec, tot);
   const metaT = t.ms + t.mp, pT = pS + pP;
   const ratio = div(t.p, t.s);
   const abaixo = linhas.filter((l) => l.mS + l.mP > 0 && l.projPct < 0.85).sort((a, b) => a.projPct - b.projPct);
@@ -207,6 +207,7 @@ export function Cockpit({ linhas, porDept, mes, tot, dec, soPecas, setTab, sales
           <p className="mt-1.5 text-[11px] text-muted-foreground">Serviços <b className={tone(div(pS, t.ms))}>{pct(div(pS, t.ms))}</b> · Peças <b className={tone(div(pP, t.mp))}>{pct(div(pP, t.mp))}</b></p>
           <p className="text-[11px] text-muted-foreground">{comOs ? "Só faturado" : "Com O.S."}: {brl(altS + altP)}</p>
         </button>
+        {resumo.osErro && <p role="alert" className="relative text-[11px] text-destructive">{resumo.osErro}</p>}
         <div className="mt-1.5 rounded-md border border-border bg-background/50 px-2 py-1 text-[11px]">
           <b>Reta final</b> · {rest ? <>{uni(Math.ceil(rest))} dia(s) útil(eis): Serviços <b>{brl(Math.max(t.ms - t.s, 0) / rest)}</b>/dia · Peças <b>{brl(Math.max(t.mp - t.p, 0) / rest)}</b>/dia</> : "mês encerrado"}
         </div>

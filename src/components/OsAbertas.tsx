@@ -6,6 +6,8 @@ import { readSalesReport } from "@/lib/sales-report";
 import { loadOpenOrders, saveOpenOrders, type OpenOrders } from "@/lib/open-orders.functions";
 import { registrarUpdate } from "@/lib/update-log";
 import { OS_PERMITIDOS, lerOsTabela, lerOsSistema } from "@/lib/os-abertas";
+import { useOsQualificadas } from "@/hooks/use-os-qualificadas";
+import { projetarComOs } from "@/lib/os-projecao";
 
 type Linha = { c: { id: string; nome: string; department_id: string | null }; servicos: number; pecas: number; mS: number; mP: number };
 type Os = OpenOrders;
@@ -16,6 +18,7 @@ const key = (v: string) => norm(v.trim());
 export function OsAbertas({ linhas, mes, soPecas, tot, dec, deptName, semServicos, modo = "ver" }: { modo?: "ver" | "importar"; linhas: Linha[]; mes: string; soPecas: (n: string) => boolean; tot: number; dec: number; deptName: (id: string | null) => string; semServicos: (nome: string) => boolean }) {
   const store = `os-abertas-${mes}`;
   const [os, setOs] = useState<Os>({});
+  const qualificadas = useOsQualificadas(mes);
   const [txt, setTxt] = useState("");
   const [msg, setMsg] = useState("");
   const [loading, setLoading] = useState(true);
@@ -101,13 +104,8 @@ export function OsAbertas({ linhas, mes, soPecas, tot, dec, deptName, semServico
     try { const sep = txt.includes("\t") ? "\t" : ";"; await aplicar(txt.split(/\r?\n/).map((l) => l.split(sep))); }
     catch (e) { setMsg((e as Error).message); }
   };
-  const editar = (id: string, campo: "s" | "p", v: string) => {
-    const a = os[id] ?? { s: 0, p: 0 };
-    void salvar({ ...os, [id]: { ...a, [campo]: parseNum(v) } });
-  };
-
   const rows = linhas.map((l) => {
-    const o = os[l.c.id] ?? { s: 0, p: 0 };
+    const o = qualificadas.valores[l.c.id] ?? { s: 0, p: 0 };
     const semServ = soPecas(l.c.nome);
     return { l, o, semServ, totS: l.servicos + o.s, totP: l.pecas + o.p };
   });
@@ -117,7 +115,7 @@ export function OsAbertas({ linhas, mes, soPecas, tot, dec, deptName, semServico
   }), { fs: 0, os: 0, ms: 0, fp: 0, op: 0, mp: 0 });
   const ts = g.fs + g.os, tp = g.fp + g.op;
   const rest = Math.max(tot - dec, 0);
-  const projS = dec ? div(ts, dec) * tot : 0, projP = dec ? div(tp, dec) * tot : 0;
+  const projS = projetarComOs(g.fs, g.os, dec, tot), projP = projetarComOs(g.fp, g.op, dec, tot);
   const projPctS = div(projS, g.ms), projPctP = div(projP, g.mp), projPct = div(projS + projP, g.ms + g.mp);
   const necS = rest ? Math.max(g.ms - ts, 0) / rest : 0, necP = rest ? Math.max(g.mp - tp, 0) / rest : 0;
   const cell = "px-3 py-2";
@@ -131,7 +129,7 @@ export function OsAbertas({ linhas, mes, soPecas, tot, dec, deptName, semServico
       fp: a.fp + r.l.pecas, op: a.op + r.o.p, mp: a.mp + r.l.mP,
     }), { fs: 0, os: 0, ms: 0, fp: 0, op: 0, mp: 0 });
     const dts = t.fs + t.os, dtp = t.fp + t.op;
-    const dProjS = dec ? div(dts, dec) * tot : 0, dProjP = dec ? div(dtp, dec) * tot : 0;
+    const dProjS = projetarComOs(t.fs, t.os, dec, tot), dProjP = projetarComOs(t.fp, t.op, dec, tot);
     const dProj = dProjS + dProjP, dMeta = t.ms + t.mp, dReal = dts + dtp;
     return {
       nome, semServ,
@@ -145,7 +143,7 @@ export function OsAbertas({ linhas, mes, soPecas, tot, dec, deptName, semServico
   if (modo === "importar") return (
     <Box title="O.S. abertas (Excel ou colar) — alimenta Projeção + OS">
       <div className="p-4">
-        <p className="mb-3 text-sm text-muted-foreground">Aceita o relatório "O.S. Abertas" do sistema (peças e serviços separados) ou colar vendedor/serviços/peças. Só entram os tipos AC, BS, C4, C7, CF, C5, MC, MF, MS, MG, NC, N7, N5, NF e NG (C4, MG e NG valem 30%). Só são considerados: P.BENIGNO, ANDRESSA.O, GILBERTO.S, WESLEY.F, RENAN.O, GEOVANA.M e MARCELA.S. Importar substitui as OS abertas do mês.</p>
+        <p className="mb-3 text-sm text-muted-foreground">O.S. abertas — peças e serviços separados, valores integrais inclusive em garantia. Tipos AC, BS, C4, C7, CF, C5, MC, MF, MS, MG, NC, N7, N5, NF e NG. A projeção considera somente O.S. elegíveis no Controle.</p>
         <div className="flex flex-wrap gap-2">
           <input ref={file} type="file" accept=".xls,.xlsx,.csv" className="hidden" onChange={(e) => void abrir(e.target.files?.[0])} />
           <Button disabled={loading || saving || !canEdit} onClick={() => file.current?.click()}><Upload />Importar Excel de OS abertas</Button>
@@ -162,7 +160,9 @@ export function OsAbertas({ linhas, mes, soPecas, tot, dec, deptName, semServico
   return (
     <div className="space-y-6">
       <h2 className="text-lg font-semibold">Projeção com OS abertas — {mes}</h2>
-      <p className="text-sm text-muted-foreground">Faturado (dados já importados) + ordens de serviço abertas que ainda serão faturadas. A importação das OS abertas fica na aba Importações.</p>
+      <p className="text-sm text-muted-foreground">Prontos/Faturar e Garantia integral · Peças com previsão válida no mês · Em serviço/Fila fora dos últimos cinco dias.</p>
+      {qualificadas.carregando && <p role="status" className="text-sm text-muted-foreground">Conferindo O.S. elegíveis…</p>}
+      {qualificadas.erro && <p role="alert" className="text-sm text-destructive">{qualificadas.erro}</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Kpi label="Realizado Serviços Total" value={brl(ts)} sub={`Meta ${brl(g.ms)} · ${pct(div(ts, g.ms))}`} cls={tone(div(ts, g.ms))} />
         <Kpi label="Realizado Peças Total" value={brl(tp)} sub={`Meta ${brl(g.mp)} · ${pct(div(tp, g.mp))}`} cls={tone(div(tp, g.mp))} />
@@ -218,18 +218,18 @@ export function OsAbertas({ linhas, mes, soPecas, tot, dec, deptName, semServico
       </Box>
 
       <Box title="Projeção individual (faturado + OS abertas)">
-        <Tabela head={["Consultor", "Grupo", "Faturado", "OS abertas", "Projeção", "Meta", "% da meta", "Falta"]}>
+        <Tabela head={["Consultor", "Grupo", "Faturado", "O.S. elegíveis", "Projeção", "Meta", "% da meta", "Falta"]}>
           {rows.map(({ l, o, semServ, totS, totP }) => (
             <Fragment key={l.c.id}>
               {([["Serviços", l.servicos, "s", totS, l.mS], ["Peças", l.pecas, "p", totP, l.mP]] as const).map(([gr, fat, k, soma, meta], i) => {
-                const proj = dec ? div(soma, dec) * tot : 0;
+                const proj = projetarComOs(fat, o[k], dec, tot);
                 return (
                 <tr key={gr} className={i === 0 ? "border-t-2 border-border" : ""}>
                   {i === 0 && <td rowSpan={2} className={`${cell} font-medium`}>{l.c.nome}</td>}
                   <td className={cell}>{gr}</td>
                   {k === "s" && semServ ? <td colSpan={6} className={`${cell} text-muted-foreground`}>não vende serviços</td> : <>
                     <td className={cell}>{brl(fat)}</td>
-                    <td className={cell}><input disabled={loading || saving || !canEdit} aria-label={`OS ${gr} ${l.c.nome}`} defaultValue={o[k] ? o[k].toLocaleString("pt-BR") : ""} key={`${mes}-${k}-${o[k]}`} onBlur={(e) => editar(l.c.id, k, e.target.value)} className="w-28 rounded border border-input bg-card px-2 py-1 text-right" placeholder="0" /></td>
+                    <td className={cell}>{brl(o[k])}</td>
                     <td className={`${cell} font-semibold`}>{brl(proj)}</td>
                     <td className={`${cell} text-muted-foreground`}>{brl(meta)}</td>
                     <td className={`${cell} font-semibold ${tone(div(proj, meta))}`}>{pct(div(proj, meta))}</td>

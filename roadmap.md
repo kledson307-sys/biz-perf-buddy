@@ -1,5 +1,9 @@
 # Roadmap — melhorias aprovadas na varredura das 10 abas
 
+## Projeção + O.S.
+- [ ] Qualificar O.S. pelo Controle, com garantias integrais e corte de cinco dias para Em serviço/Fila, sem mudar a fórmula atual.
+- [ ] Validar os cálculos, a importação e a leitura da gestão com dados reais.
+
 ## Correções da auditoria
 - [x] Incluir vendas IU/NN somente na Copa TUNAP, sem alterar os totais dos outros agregados e das vendas principais.
 - [x] Corrigir faturamento de técnicos sem misturar serviços de Estética e conferir o acumulado atual de Flávio.

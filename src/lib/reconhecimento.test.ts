@@ -71,7 +71,7 @@ describe("Faturamento em linhas (histórico diário)", () => {
 });
 
 describe("O.S. abertas", () => {
-  it("reconhece o relatório em tabela e aplica 30% em C4/MG/NG", () => {
+  it("reconhece o relatório em tabela e mantém o valor integral da garantia", () => {
     const raw = [
       ["O.S. Abertas"], ["Data de Geração: 09/10/2026"],
       ["Número", "Tipo", "E-mail", "Dias na Oficina", "Cliente", "Modelo", "Recep.", "Placa", "Emissão", "Prometida", "Serv. Líquido", "Itens Líquido"],
@@ -80,9 +80,9 @@ describe("O.S. abertas", () => {
       ["70003", "IO", "", "5", "INTERNA", "BMW X5", "RENAN.O", "GHI7H89", "01/10/2026", "10/10/2026", "9999", "9999"],
     ];
     expect(ehOsAbertas(raw)).toBe(true);
-    const linhas = lerOsTabela(raw)!;
+    const linhas = lerOsTabela(raw) ?? [];
     expect(linhas).toHaveLength(2);
     expect(linhas[0]).toMatchObject({ nome: "WESLEY.F", servicos: 1000, pecas: 2000 });
-    expect(linhas[1]).toMatchObject({ nome: "RENAN.O", servicos: 300, pecas: 600 });
+    expect(linhas[1]).toMatchObject({ nome: "RENAN.O", servicos: 1000, pecas: 2000 });
   });
 });

@@ -11,8 +11,6 @@ const toNum = (v: unknown) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-// Tipos de O.S. que entram com apenas 30% do valor na projeção.
-const TIPOS_30 = new Set(["c4", "mg", "ng"]);
 // Únicos tipos de O.S. considerados na importação; os demais são ignorados.
 export const TIPOS_OK = new Set(["ac", "bs", "c4", "c7", "cf", "c5", "mc", "mf", "ms", "mg", "nc", "n7", "n5", "nf", "ng"]);
 
@@ -24,7 +22,7 @@ const ehFechadas = (raw: unknown[][]) => {
   if (raw.slice(0, 5).some((r) => r.some((c) => /^o\.?s\.? fechadas/.test(norm(String(c ?? "")).trim())))) return true;
   const hi = raw.slice(0, 20).findIndex((r) => r.some((c) => norm(String(c ?? "")).trim() === "encerrada"));
   if (hi < 0) return false;
-  const c = raw[hi]!.findIndex((x) => norm(String(x ?? "")).trim() === "encerrada");
+  const c = (raw[hi] ?? []).findIndex((x) => norm(String(x ?? "")).trim() === "encerrada");
   return raw.slice(hi + 1).some((r) => { const v = r[c]; return v instanceof Date || /\d{2}\/\d{2}\/\d{4}/.test(String(v ?? "")); });
 };
 export const ehOsAbertas = (raw: unknown[][]) => !ehFechadas(raw) && (raw.slice(0, 20).some((r) => r.some((c) => norm(String(c)).trim() === "tipo") && r.some((c) => norm(String(c)).startsWith("recep")))
@@ -57,8 +55,7 @@ export function lerOsTabela(raw: unknown[][]): OsLinha[] | null {
       const d = dataEmissao(r[cE]);
       if (d === null || d < GEO_MIN) continue;
     }
-    const f = TIPOS_30.has(tipo) ? 0.3 : 1;
-    res.push({ nome, servicos: num(r[cS]) * f, pecas: num(r[cP]) * f });
+    res.push({ nome, servicos: num(r[cS]), pecas: num(r[cP]) });
   }
   return res.length ? res : null;
 }
