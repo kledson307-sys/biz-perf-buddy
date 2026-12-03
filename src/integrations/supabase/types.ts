@@ -24,6 +24,7 @@ export type Database = {
           user_id: string
           vezes: number
         }
+        ComputedFields: never
         Insert: {
           dia?: string
           email: string
@@ -53,6 +54,7 @@ export type Database = {
           segmento: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           categoria: string
           id?: string
@@ -83,6 +85,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           aceito_em?: string | null
           aceito_por?: string
@@ -136,6 +139,7 @@ export type Database = {
           tipo: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           arquivo?: string
           categoria?: string
@@ -185,6 +189,7 @@ export type Database = {
           item: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           codigos?: string
           id?: string
@@ -209,6 +214,7 @@ export type Database = {
           meta_valor: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           consultant_id: string
           id?: string
@@ -248,6 +254,7 @@ export type Database = {
           user_id: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           codigo?: string
           consultant_id: string
@@ -286,6 +293,7 @@ export type Database = {
           passagens: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           consultant_id: string
           dia: string
@@ -312,15 +320,16 @@ export type Database = {
       }
       cons_mix: {
         Row: {
-          composicao: Json
+          composicao: NonNullable<Json>
           id: string
           mes: string
           nome: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          composicao?: Json
+          composicao?: NonNullable<Json>
           id?: string
           mes: string
           nome: string
@@ -328,7 +337,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
-          composicao?: Json
+          composicao?: NonNullable<Json>
           id?: string
           mes?: string
           nome?: string
@@ -346,6 +355,7 @@ export type Database = {
           telefone: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           department_id?: string | null
@@ -382,6 +392,7 @@ export type Database = {
           servicos: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           consultant_id: string
           dia: string
@@ -417,6 +428,7 @@ export type Database = {
           nome: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -440,6 +452,7 @@ export type Database = {
           servicos: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           consultant_id: string
           id?: string
@@ -468,7 +481,7 @@ export type Database = {
       }
       mech_month: {
         Row: {
-          composicao: Json
+          composicao: NonNullable<Json>
           grupo: string
           id: string
           mes: string
@@ -481,8 +494,9 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          composicao?: Json
+          composicao?: NonNullable<Json>
           grupo?: string
           id?: string
           mes: string
@@ -496,7 +510,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
-          composicao?: Json
+          composicao?: NonNullable<Json>
           grupo?: string
           id?: string
           mes?: string
@@ -519,6 +533,7 @@ export type Database = {
           mes: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           locked_at?: string
@@ -548,6 +563,7 @@ export type Database = {
           mes: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           base?: string
           dc_decorridos?: number
@@ -579,15 +595,16 @@ export type Database = {
           arquivo: string
           at: string
           id: string
-          itens: Json
+          itens: NonNullable<Json>
           nome: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           arquivo?: string
           at?: string
           id?: string
-          itens?: Json
+          itens?: NonNullable<Json>
           nome?: string
           user_id?: string
         }
@@ -595,7 +612,7 @@ export type Database = {
           arquivo?: string
           at?: string
           id?: string
-          itens?: Json
+          itens?: NonNullable<Json>
           nome?: string
           user_id?: string
         }
@@ -603,26 +620,27 @@ export type Database = {
       }
       oficina_mes: {
         Row: {
-          diario: Json
+          diario: NonNullable<Json>
           id: string
           mes: string
-          retornos: Json
+          retornos: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          diario?: Json
+          diario?: NonNullable<Json>
           id?: string
           mes: string
-          retornos?: Json
+          retornos?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
         Update: {
-          diario?: Json
+          diario?: NonNullable<Json>
           id?: string
           mes?: string
-          retornos?: Json
+          retornos?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -634,35 +652,37 @@ export type Database = {
           mes: string
           updated_at: string
           user_id: string
-          valores: Json
+          valores: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           id?: string
           mes: string
           updated_at?: string
           user_id?: string
-          valores?: Json
+          valores?: NonNullable<Json>
         }
         Update: {
           id?: string
           mes?: string
           updated_at?: string
           user_id?: string
-          valores?: Json
+          valores?: NonNullable<Json>
         }
         Relationships: []
       }
       os_acompanhamento: {
         Row: {
-          acoes: Json
+          acoes: NonNullable<Json>
           id: string
           os_n: string
           prev_manual: string | null
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          acoes?: Json
+          acoes?: NonNullable<Json>
           id?: string
           os_n: string
           prev_manual?: string | null
@@ -670,7 +690,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
-          acoes?: Json
+          acoes?: NonNullable<Json>
           id?: string
           os_n?: string
           prev_manual?: string | null
@@ -684,15 +704,16 @@ export type Database = {
           arquivo: string
           at: string
           id: string
-          itens: Json
+          itens: NonNullable<Json>
           nome: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           arquivo?: string
           at?: string
           id?: string
-          itens?: Json
+          itens?: NonNullable<Json>
           nome?: string
           user_id?: string
         }
@@ -700,7 +721,7 @@ export type Database = {
           arquivo?: string
           at?: string
           id?: string
-          itens?: Json
+          itens?: NonNullable<Json>
           nome?: string
           user_id?: string
         }
@@ -718,6 +739,7 @@ export type Database = {
           user_id: string
           visto: boolean
         }
+        ComputedFields: never
         Insert: {
           consultor?: string
           data_ref: string
@@ -746,15 +768,16 @@ export type Database = {
         Row: {
           at: string
           id: string
-          itens: Json
+          itens: NonNullable<Json>
           mes: string
           nome: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           at?: string
           id?: string
-          itens?: Json
+          itens?: NonNullable<Json>
           mes: string
           nome?: string
           user_id?: string
@@ -762,7 +785,7 @@ export type Database = {
         Update: {
           at?: string
           id?: string
-          itens?: Json
+          itens?: NonNullable<Json>
           mes?: string
           nome?: string
           user_id?: string
@@ -780,6 +803,7 @@ export type Database = {
           user_id: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           consultant_id: string
           created_at?: string
@@ -813,6 +837,7 @@ export type Database = {
           veiculos: number
           vendedor: string
         }
+        ComputedFields: never
         Insert: {
           atualizado_por?: string
           id?: string
@@ -838,16 +863,17 @@ export type Database = {
       simulado_imports: {
         Row: {
           arquivo: string
-          dados: Json
+          dados: NonNullable<Json>
           id: string
           mes: string
           tipo: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           arquivo?: string
-          dados?: Json
+          dados?: NonNullable<Json>
           id?: string
           mes: string
           tipo: string
@@ -856,7 +882,7 @@ export type Database = {
         }
         Update: {
           arquivo?: string
-          dados?: Json
+          dados?: NonNullable<Json>
           id?: string
           mes?: string
           tipo?: string
@@ -878,6 +904,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           consultant_id: string
           dia: string
@@ -922,6 +949,7 @@ export type Database = {
           papel: string
           tecnico_nome: string | null
         }
+        ComputedFields: never
         Insert: {
           consultant_id?: string | null
           created_at?: string
@@ -959,6 +987,7 @@ export type Database = {
           origem: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           at?: string
           id?: string
@@ -999,6 +1028,7 @@ export type Database = {
           valor: number
           vendedor: string
         }
+        ComputedFields: never
         Insert: {
           canal?: string
           cliente?: string
@@ -1053,6 +1083,7 @@ export type Database = {
           segmento: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           canal?: string
@@ -1096,19 +1127,19 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      can_edit: { Args: never; Returns: boolean }
+      can_edit: { Args: Record<PropertyKey, never>; Returns: boolean }
       copiar_metas_tecnicos: { Args: { p_mes: string }; Returns: number }
-      data_owner: { Args: never; Returns: string }
-      dep_owner: { Args: never; Returns: string }
+      data_owner: { Args: Record<PropertyKey, never>; Returns: string }
+      dep_owner: { Args: Record<PropertyKey, never>; Returns: string }
       dep_painel: { Args: { p_mes: string }; Returns: Json }
       import_sales_period: {
         Args: { p_fim: string; p_ini: string; p_rows: Json }
         Returns: number
       }
       inicializar_tecnicos_mes: { Args: { p_mes: string }; Returns: number }
-      meu_dep: { Args: never; Returns: string }
+      meu_dep: { Args: Record<PropertyKey, never>; Returns: string }
       meu_desempenho_tecnico: { Args: { p_mes: string }; Returns: Json }
-      meu_nps: { Args: never; Returns: Json }
+      meu_nps: { Args: Record<PropertyKey, never>; Returns: Json }
       meus_agendamentos: {
         Args: { p_mes: string }
         Returns: {
@@ -1139,13 +1170,16 @@ export type Database = {
         }
       }
       minha_performance: { Args: { p_mes: string }; Returns: Json }
-      minhas_os: { Args: never; Returns: Json }
-      oficina_agenda_alertas: { Args: never; Returns: Json }
-      oficina_owner: { Args: never; Returns: string }
+      minhas_os: { Args: Record<PropertyKey, never>; Returns: Json }
+      oficina_agenda_alertas: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      oficina_owner: { Args: Record<PropertyKey, never>; Returns: string }
       oficina_retornos: { Args: { p_mes: string }; Returns: Json }
       painel_oficina: { Args: { p_mes: string }; Returns: Json }
-      pecas_owner: { Args: never; Returns: string }
-      registrar_acesso: { Args: never; Returns: undefined }
+      pecas_owner: { Args: Record<PropertyKey, never>; Returns: string }
+      registrar_acesso: { Args: Record<PropertyKey, never>; Returns: undefined }
       registrar_retorno: {
         Args: { p_data: string; p_nota: string; p_os: string }
         Returns: undefined
