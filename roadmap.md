@@ -1,5 +1,11 @@
 # Roadmap — melhorias aprovadas na varredura das 10 abas
 
+## Retomada e migração
+- [x] Reativar o Lovable Cloud após autorização do gestor.
+- [ ] Confirmar disponibilidade e acesso autenticado: aguarda o Lovable Cloud terminar de iniciar; tentativa de sessão ainda indisponível.
+- [x] Revisar e verificar o ZIP limpo do código e corrigir o manual de migração.
+- [ ] Receber o backup completo: o gestor precisa iniciar Export data no Lovable e anexar o arquivo; não gerar dump pelo chat.
+
 ## Projeção + O.S.
 - [x] Qualificar O.S. pelo Controle, com garantias integrais e corte de cinco dias para Em serviço/Fila, sem mudar a fórmula atual.
 - [x] Validar os cálculos, a importação e a leitura da gestão com dados reais.
