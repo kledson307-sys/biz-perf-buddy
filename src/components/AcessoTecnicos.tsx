@@ -4,9 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/painel-ui";
 import { criarAcessoVendedor } from "@/lib/vendedores.functions";
+import { ocultoDaLista } from "@/lib/mecanicos";
 
 type M = { id: string; email: string; papel: string; tecnico_nome?: string | null };
-const OCULTOS = ["VINICIUS", "DELMIR", "LUIS SANDRO"];
 
 /** Dono cria login para cada técnico ver só o próprio desempenho. */
 export function AcessoTecnicos({ lista, onChange }: { lista: M[]; onChange: () => void }) {
@@ -21,7 +21,7 @@ export function AcessoTecnicos({ lista, onChange }: { lista: M[]; onChange: () =
 
   useEffect(() => {
     supabase.from("mech_month").select("nome").then(({ data }) => {
-      const s = new Set((data ?? []).map((r) => r.nome.toUpperCase()).filter((n) => !OCULTOS.includes(n)));
+      const s = new Set((data ?? []).map((r) => r.nome.toUpperCase()).filter((n) => !ocultoDaLista(n)));
       setNomes([...s].sort());
     });
     supabase.from("team_members").select("id,tecnico_nome").eq("papel", "tecnico").then(({ data }) => {

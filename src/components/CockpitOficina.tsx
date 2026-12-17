@@ -16,7 +16,7 @@ import { Notificacoes } from "@/components/Notificacoes";
 import { MixPassagens } from "@/components/MixPassagens";
 import { classe, type NpsItem } from "@/lib/nps";
 import { analisar, fmt, hoje, type OsImport, type OsItem } from "@/lib/os-controle";
-import type { Composicao } from "@/lib/mecanicos";
+import { ocultoDaLista, type Composicao } from "@/lib/mecanicos";
 import { dicaTecnico, ratioFaixa, ritmo } from "@/lib/oficina";
 import type { Retorno } from "@/lib/diario-retorno";
 import { RET_KEY, retChave, type DecisaoRetorno } from "@/lib/os-agrupar";
@@ -26,7 +26,6 @@ import { PERFIS, calcularComissao, npsPorMarca, type Metricas } from "@/lib/comi
 type T = { nome: string; servicos: number; pecas: number; passagens: number; meta_servicos: number; meta_pecas: number; composicao?: Composicao };
 type Params = { du_totais: number; du_decorridos: number; dc_totais: number; dc_decorridos: number; base: string } | null;
 type Painel = { vendas: { servicos: number; pecas: number }; metas: { servicos: number; pecas: number }; snapshots: { at: string; itens: OsItem[] }[]; acomp: { os_n: string; prev: string | null; judicial: boolean }[] };
-const OCULTOS = ["VINICIUS", "DELMIR", "LUIS SANDRO"];
 
 /** Cockpit da oficina de Carro. Marcos (controlador de quadro) e Delmir (chefe: + auditoria e dossiê). */
 export function CockpitOficina({ chefe }: { chefe: boolean }) {
@@ -74,7 +73,7 @@ export function CockpitOficina({ chefe }: { chefe: boolean }) {
   const dec = Math.max(1, uteis ? p?.du_decorridos ?? 1 : p?.dc_decorridos ?? 1);
   const tot = Math.max(dec, uteis ? p?.du_totais ?? 22 : p?.dc_totais ?? 30);
   const todos = tec?.tecnicos ?? [];
-  const lista = todos.filter((t) => !OCULTOS.includes(t.nome.toUpperCase()))
+  const lista = todos.filter((t) => !ocultoDaLista(t.nome))
     .map((t) => ({ ...t, perf: div(+t.servicos + +t.pecas, +t.meta_servicos + +t.meta_pecas) })).sort((a, b) => b.perf - a.perf);
 
   // Pátio: snapshot mais recente comparado ao anterior

@@ -1,5 +1,10 @@
 # Roadmap — melhorias aprovadas na varredura das 10 abas
 
+## Desligamento de Matheus da Paz
+- [x] Retirar das listas, cartões, ranking, metas e seleção de acesso, preservando faturamento histórico.
+- [x] Revogar vínculo de acesso à equipe e verificar a remoção (zero vínculos; quatro meses preservados).
+- [x] Executar testes de regressão e verificar o painel autenticado (Matheus ausente; demais técnicos presentes).
+
 ## Retomada e migração
 - [x] Reativar o Lovable Cloud após autorização do gestor.
 - [ ] Confirmar disponibilidade e acesso autenticado: aguarda o Lovable Cloud terminar de iniciar; tentativa de sessão ainda indisponível.

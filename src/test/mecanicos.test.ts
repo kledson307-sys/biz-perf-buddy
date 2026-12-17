@@ -1,5 +1,18 @@
 import { describe, it, expect } from "vitest";
-import { classificar, lerPassagens } from "@/lib/mecanicos";
+import { blocoMec, classificar, lerPassagens, ocultoDaLista } from "@/lib/mecanicos";
+
+describe("técnico desligado", () => {
+  it("retira Matheus da Paz das listas sem ocultar Matheus Felix", () => {
+    expect(ocultoDaLista("  Matheus   da Paz  ")).toBe(true);
+    expect(ocultoDaLista("MATHEUS FELIX DA SILVA")).toBe(false);
+  });
+  it("preserva a produção histórica de Matheus nos totais da oficina", () => {
+    const bloco = blocoMec([{ nome: "MATHEUS DA PAZ", grupo: "carro", servicos: 1047.2, pecas: 1395.6, passagens: 9, meta_servicos: 10000, meta_pecas: 20000 }], 10, 22);
+    expect(bloco.S.real).toBe(1047.2);
+    expect(bloco.P.real).toBe(1395.6);
+    expect(bloco.pass).toBe(9);
+  });
+});
 
 describe("passagens por categoria", () => {
   it("separa as 5 categorias e conta cada O.S. uma vez", () => {

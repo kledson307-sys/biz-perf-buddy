@@ -90,8 +90,8 @@ export const GRUPO_NOME: Record<Grupo, string> = {
   outros: "Sem grupo definido",
 };
 
-/** Técnicos de diagnóstico: sem meta, ocultos da lista, mas o faturamento entra nos totais. */
-const OCULTOS = ["VINICIUS", "DELMIR", "LUIS SANDRO"];
+/** Diagnóstico e técnico desligado: ocultos das listas; faturamento histórico preservado nos totais. */
+const OCULTOS = ["VINICIUS", "DELMIR", "LUIS SANDRO", "MATHEUS DA PAZ"];
 
 export function ocultoDaLista(nome: string): boolean {
   return OCULTOS.some(x => lab(x) === lab(nome));
