@@ -45,10 +45,11 @@ describe("Projeção + O.S. — critérios do gestor", () => {
     const ac = [{ os_n: "70002", acoes: { __encerrado: { feito: true } }, prev_manual: null }, { os_n: "70003", acoes: { __judicial: { feito: true } }, prev_manual: null }];
     expect(totaisOsQualificadas(itens, ac, [{ id: "w", nome: "WESLEY.F" }], mes, "2026-11-26", "2026-11-25")).toEqual({ w: { s: 1000, p: 2000 } });
   });
-  it("respeita status manual recente e ignora o anterior à importação", () => {
+  it("respeita status manual recente; planilha posterior só o troca com observação nova", () => {
     const ac = (at: string) => [{ os_n: "70001", acoes: { __status: { feito: true, st: "pronto", at } }, prev_manual: null }];
     expect(totaisOsQualificadas([item("servico")], ac("2026-11-27"), [{ id: "w", nome: "WESLEY.F" }], mes, "2026-11-30", "2026-11-26")).toEqual({ w: { s: 1000, p: 2000 } });
-    expect(totaisOsQualificadas([item("servico")], ac("2026-11-25"), [{ id: "w", nome: "WESLEY.F" }], mes, "2026-11-30", "2026-11-26")).toEqual({});
+    expect(totaisOsQualificadas([item("servico")], ac("2026-11-25"), [{ id: "w", nome: "WESLEY.F" }], mes, "2026-11-30", "2026-11-26")).toEqual({ w: { s: 1000, p: 2000 } });
+    expect(totaisOsQualificadas([item("diag", { desde: "2026-11-26" })], ac("2026-11-25"), [{ id: "w", nome: "WESLEY.F" }], mes, "2026-11-30", "2026-11-26")).toEqual({});
   });
   it("não transfere referências de outro mês", () => {
     expect(elegivelProjecao(item("pronto"), mes, "2026-12-01")).toBe(false);

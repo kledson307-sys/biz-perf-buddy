@@ -44,6 +44,29 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 export const hoje = () => iso(new Date(Date.now() - 3 * 3600e3));
 export const diasEntre = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400e3);
 const addDias = (d: string, n: number) => iso(new Date(Date.parse(d) + n * 86400e3));
+/** Dia (horário de Salvador) de um instante ISO. */
+const diaLocal = (at: string) => iso(new Date(Date.parse(at) - 3 * 3600e3));
+
+/** Data de emissão da O.S. em ISO ("18/12/2026", ISO ou número de série do Excel), ou null quando ilegível. */
+export function emissaoISO(emi: string): string | null {
+  const e = String(emi ?? "").trim();
+  const br = e.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+  if (br) { const y = br[3]!.length === 2 ? 2000 + +br[3]! : +br[3]!; const d = new Date(Date.UTC(y, +br[2]! - 1, +br[1]!)); return isNaN(+d) ? null : iso(d); }
+  if (/^\d{4}-\d{2}-\d{2}/.test(e)) return e.slice(0, 10);
+  if (/^\d{5}(\.\d+)?$/.test(e)) return iso(new Date(Math.round((Math.floor(+e) - 25569) * 86400e3)));
+  return null;
+}
+
+/**
+ * Dias na oficina: sempre da emissão real da O.S. até a data de referência.
+ * Só sem emissão legível usa os dias informados no arquivo + o tempo desde aquele arquivo.
+ */
+export function diasNaOficina(i: Pick<OsItem, "emi" | "dias">, importAt: string, ref: string): number {
+  const e = emissaoISO(i.emi);
+  if (e && e <= ref) return diasEntre(e, ref);
+  const extra = importAt ? diasEntre(diaLocal(importAt), ref) : 0;
+  return i.dias + (extra > 0 ? extra : 0);
+}
 
 /** Lê o relatório "Geral" do sistema (Número, Recep., Observação…). */
 export function lerRelatorio(rows: unknown[][], anterior: OsImport | undefined, dataImport: string): OsItem[] {
@@ -175,10 +198,26 @@ export function osFaturadasAtivas(itens: Pick<OsItem, "n">[], acoes: Record<stri
 export const STATUS_KEY = "__status";
 export type MudancaStatus = { st: Status; nota: string; at: string; por: string };
 export type StatusManual = { feito: boolean; nota: string; at?: string; st?: Status; hist?: MudancaStatus[] };
-/** Aplica o status manual quando ele é mais recente que a importação; O.S. encerrada/judicial e faturada continuam prevalecendo. */
+/** Status que só a planilha/DMS informa (faturamento, garantia de fábrica, processo judicial). */
+export const STATUS_PLANILHA: Status[] = ["judicial", "garantia", "pronto", "faturar"];
+/** Status sem informação própria da planilha (observação vazia ou não reconhecida). */
+const STATUS_GENERICO: Status[] = ["outros", "servico"];
+/**
+ * Quem manda no status entre a planilha e a mudança manual da oficina:
+ * - judicial vindo da planilha nunca é alterado por mudança manual;
+ * - mudança manual feita depois da planilha prevalece;
+ * - planilha posterior prevalece quando traz status administrativo (pronto/faturar, garantia)
+ *   ou quando o status dela mudou depois da mudança manual;
+ * - planilha sem observação nova (status genérico ou igual ao que já vinha antes) não desfaz a mudança manual.
+ */
 export function comStatusManual(i: OsItem, acoes: unknown, importAt: string): OsItem {
   const m = (acoes as Record<string, StatusManual> | null)?.[STATUS_KEY];
-  if (!m?.feito || !m.st || !m.at || m.at < importAt) return i;
-  return m.st === i.st ? i : { ...i, st: m.st, desde: m.at.slice(0, 10) };
+  if (!m?.feito || !m.st || !m.at || i.st === "judicial" || i.st === "encerrado") return i;
+  const dia = diaLocal(m.at);
+  if (Date.parse(m.at) < Date.parse(importAt)) {
+    if (STATUS_PLANILHA.includes(i.st)) return i;
+    if (!STATUS_GENERICO.includes(i.st) && dia <= i.desde) return i;
+  }
+  return m.st === i.st ? i : { ...i, st: m.st, desde: dia };
 }
 export const STATUS_MANUAL: Status[] = ["servico", "pecas", "autorizacao", "diag", "pronto", "garantia", "outros"];

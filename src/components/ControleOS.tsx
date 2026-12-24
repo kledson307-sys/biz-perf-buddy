@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { brl, Box, Pizza, Tabela, norm } from "@/components/painel-ui";
 import { lerOsDiarias } from "@/lib/os-diario-save";
 import { comDiarias } from "@/lib/os-diario";
-import { analisar, normalizar, comJudicial, ehJudicial, JUDICIAL_KEY, ENCERRADO_KEY, ehEncerrado, PODE_ENCERRAR, fmt, hoje, diasEntre, retornoDevido, lerRelatorio, STATUS, STATUS_KEY, STATUS_MANUAL, comStatusManual, type StatusManual, type Analise, type OsImport, type OsItem, type Status } from "@/lib/os-controle";
+import { analisar, normalizar, comJudicial, ehJudicial, JUDICIAL_KEY, ENCERRADO_KEY, ehEncerrado, PODE_ENCERRAR, fmt, hoje, diasNaOficina, retornoDevido, lerRelatorio, STATUS, STATUS_KEY, STATUS_MANUAL, comStatusManual, type StatusManual, type Analise, type OsImport, type OsItem, type Status } from "@/lib/os-controle";
 import { registrarUpdate } from "@/lib/update-log";
 import { filtrarUnificados } from "@/lib/os-agrupar";
 import { NOTIFICATIONS_EVENT } from "@/components/Notificacoes";
@@ -56,7 +56,7 @@ export function ControleOS() {
   const atual = imps[sel];
   const anterior = imps[sel + 1];
   const ref = atual ? (sel === 0 ? hoje() : atual.at.slice(0, 10)) : hoje();
-  const lista = useMemo<Analise[]>(() => (atual?.itens ?? []).map(i0 => ({ ...i0, dias: i0.dias + Math.max(0, diasEntre(atual!.at.slice(0, 10), ref)) })).map(i => analisar(ehEncerrado(acomp[i.n]?.acoes) ? { ...i, st: "encerrado" } : comJudicial(comStatusManual(i, acomp[i.n]?.acoes, atual!.at), ehJudicial(acomp[i.n]?.acoes)), anterior, ref, acomp[i.n]?.prev_manual)), [atual, anterior, ref, acomp]);
+  const lista = useMemo<Analise[]>(() => (atual?.itens ?? []).map(i0 => ({ ...i0, dias: diasNaOficina(i0, atual!.at, ref) })).map(i => analisar(ehEncerrado(acomp[i.n]?.acoes) ? { ...i, st: "encerrado" } : comJudicial(comStatusManual(i, acomp[i.n]?.acoes, atual!.at), ehJudicial(acomp[i.n]?.acoes)), anterior, ref, acomp[i.n]?.prev_manual)), [atual, anterior, ref, acomp]);
   const lembretes = lista.filter(a => (a.item.st === "diag" && a.diasStatus >= 7) || a.contatoHoje || (a.semMudanca && a.item.st === "pronto") || (a.item.st === "pecas" && a.diasStatus > 30));
   const novos = rets.filter(r => !r.visto);
   const atrasados = sel === 0 ? lista.map(a => ({ a, due: retornoDevido(a.item, ref) })).filter(x => x.due && !rets.some(r => r.os_n === x.a.item.n && r.data_ref >= x.due!)) : [];
@@ -337,7 +337,7 @@ function MudarStatus({ a, ac, salvar, quem }: { a: Analise; ac: Acomp; salvar: (
       <input value={nota} onChange={e => setNota(e.target.value)} placeholder="Motivo (ex.: cliente autorizou pelo WhatsApp)" aria-label="Motivo da mudança" className="h-7 min-w-56 flex-1 rounded border border-border bg-background px-2 text-foreground" />
       <Button size="sm" onClick={aplicar}>Aplicar</Button>
     </div>
-    <p className="mt-1 text-muted-foreground">Vale até a próxima planilha semanal; se a nova planilha trouxer a O.S. faturada, ela é encerrada automaticamente.</p>
+    <p className="mt-1 text-muted-foreground">A oficina define em serviço, diagnóstico, peças, autorização e pronto. Uma planilha nova só troca este status se trouxer observação nova, garantia, pronto para faturar ou processo judicial; O.S. faturada é encerrada automaticamente.</p>
     {!!m?.hist?.length && <ul className="mt-2 space-y-0.5">{m.hist.map((h, i) => <li key={i}>{new Date(h.at).toLocaleString("pt-BR")} · <b>{h.por || "—"}</b> → {nome(h.st)}: {h.nota}</li>)}</ul>}
   </div>;
 }

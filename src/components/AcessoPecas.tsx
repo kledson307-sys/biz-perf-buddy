@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { brl } from "@/components/painel-ui";
 import bmwLogo from "@/assets/bmw-logo.asset.json";
-import { comStatusManual, ehEncerrado, hoje, normalizar, STATUS, STATUS_KEY, type OsItem, type StatusManual } from "@/lib/os-controle";
+import { comStatusManual, diasNaOficina, ehEncerrado, hoje, normalizar, STATUS, STATUS_KEY, type OsItem, type StatusManual } from "@/lib/os-controle";
 import { NOTIFICATIONS_EVENT } from "@/components/Notificacoes";
 import { toast } from "sonner";
 import { unificarPecas, semPrevisao, SEM_PREV_KEY, type OsGrupo } from "@/lib/os-agrupar";
@@ -24,7 +24,7 @@ export function AcessoPecas({ email }: { email: string }) {
       supabase.from("os_acompanhamento").select("os_n,acoes,prev_manual"),
     ]);
     const s = i.data?.[0];
-    setImp(s ? { at: s.at, itens: normalizar(s.itens as unknown as OsItem[]) } : { at: "", itens: [] });
+    setImp(s ? { at: s.at, itens: normalizar(s.itens as unknown as OsItem[]).map((x) => ({ ...x, dias: diasNaOficina(x, s.at, hoje()) })) } : { at: "", itens: [] });
     setAcomp(Object.fromEntries((a.data ?? []).map((x) => [x.os_n, { acoes: (x.acoes ?? {}) as Record<string, unknown>, prev_manual: x.prev_manual }])));
   };
   useEffect(() => { void load(); }, []);

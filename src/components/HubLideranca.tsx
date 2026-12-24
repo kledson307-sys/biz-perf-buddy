@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { MessageCircle, Megaphone, Lock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { brl, pct, uni } from "@/components/painel-ui";
-import { normalizar, diasEntre, hoje, type OsItem } from "@/lib/os-controle";
+import { normalizar, diasEntre, diasNaOficina, hoje, type OsItem } from "@/lib/os-controle";
 
 type L = { c: { nome: string }; real: number; meta: number; perf: number; projPct: number; nec: number };
 type V = { departamento: string; status: string; valor: number; dia: string };
@@ -21,8 +21,7 @@ export function HubLideranca({ linhas, mes, tot, dec }: { linhas: L[]; mes: stri
       .then(({ data }) => setVendas((data ?? []).map((v) => ({ ...v, valor: +v.valor }))));
   }, [mes]);
 
-  const extra = os ? Math.max(0, diasEntre(os.at.slice(0, 10), hoje())) : 0;
-  const ativos = (os?.itens ?? []).filter((i) => i.st !== "encerrado" && i.st !== "judicial").map((i) => ({ ...i, dias: i.dias + extra }));
+  const ativos = (os?.itens ?? []).filter((i) => i.st !== "encerrado" && i.st !== "judicial").map((i) => ({ ...i, dias: diasNaOficina(i, os!.at, hoje()) }));
   const soma = (f: (i: OsItem) => boolean) => { const l = ativos.filter(f); return { q: l.length, v: l.reduce((a, i) => a + i.valor, 0) }; };
   const gargalos = [
     { t: "Aguardando autorização", ...soma((i) => i.st === "autorizacao"), d: "Consultores: cobrar o OK do cliente" },

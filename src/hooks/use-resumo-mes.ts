@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { OpenOrders } from "@/lib/open-orders.functions";
 import { useOsQualificadas } from "@/hooks/use-os-qualificadas";
-import { STATUS, type OsImport } from "@/lib/os-controle";
+import { STATUS, diasNaOficina, hoje, type OsImport } from "@/lib/os-controle";
 import { inicializarTecnicosMes } from "@/lib/tecnicos-mes";
 
 export type ResumoMes = {
@@ -40,7 +40,8 @@ export function useResumoMes(mes: string) {
       const agg: ResumoMes["agg"] = {};
       for (const x of s.data ?? []) { const a = (agg[x.item] ??= { q: 0, v: 0, mq: 0 }); a.q += +x.qtd; a.v += +x.valor; }
       for (const x of g.data ?? []) { const a = (agg[x.item] ??= { q: 0, v: 0, mq: 0 }); a.mq += +x.meta_qtd; }
-      const itens = ((oi.data?.[0] as unknown as OsImport | undefined)?.itens ?? []).filter((i) => i.st !== "encerrado");
+      const imp = oi.data?.[0] as unknown as OsImport | undefined;
+      const itens = (imp?.itens ?? []).filter((i) => i.st !== "encerrado").map((i) => ({ ...i, dias: diasNaOficina(i, imp!.at, hoje()) }));
       setR({
         os: {},
         pass: (v.data ?? []).reduce((a, x) => a + +x.passagens, 0),

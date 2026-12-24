@@ -1,5 +1,10 @@
 # Roadmap — melhorias aprovadas na varredura das 10 abas
 
+## Controle de O.S. — dias e autoridade do status
+- [x] Contar dias na oficina pela emissão real da O.S.
+- [x] Dividir a autoridade do status entre planilha (faturar, garantia, judicial) e oficina, sem a planilha desfazer mudanças sem observação nova.
+- [x] Testar as regras e conferir a O.S. 78328 no painel.
+
 ## Desligamento de Matheus da Paz
 - [x] Retirar das listas, cartões, ranking, metas e seleção de acesso, preservando faturamento histórico.
 - [x] Revogar vínculo de acesso à equipe e verificar a remoção (zero vínculos; quatro meses preservados).

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Box, brl } from "@/components/painel-ui";
-import { analisar, comStatusManual, fmt, hoje, normalizar, STATUS, type OsItem, type Status } from "@/lib/os-controle";
+import { analisar, comStatusManual, diasNaOficina, fmt, hoje, normalizar, STATUS, type OsItem, type Status } from "@/lib/os-controle";
 import { unificarPecas } from "@/lib/os-agrupar";
 
 type Dados = { at?: string; itens: OsItem[]; acomp: { os_n: string; prev_manual: string | null; acoes?: Record<string, unknown> }[] };
@@ -16,7 +16,7 @@ export function MinhasOSLista() {
   const itens = useMemo(() => {
     if (!d) return [];
     const ac = new Map(d.acomp.map((a) => [a.os_n, a]));
-    return unificarPecas(normalizar(d.itens).map((i) => comStatusManual(i, ac.get(i.n)?.acoes, d.at ?? "")))
+    return unificarPecas(normalizar(d.itens).map((i) => ({ ...comStatusManual(i, ac.get(i.n)?.acoes, d.at ?? ""), dias: diasNaOficina(i, d.at ?? "", ref) })))
       .map((g) => ({ g, prev: analisar(g, undefined, ref, ac.get(g.ns[0]!)?.prev_manual).prev }));
   }, [d, ref]);
   if (!d) return <p className="p-4 text-sm text-muted-foreground">Carregando O.S.…</p>;
