@@ -69,6 +69,7 @@ export function MinhaPerformance() {
   const proj = (v: number) => (v / dec) * tot;
   const sv = +(d?.servicos ?? 0), pc = +(d?.pecas ?? 0), ms = +(d?.meta_servicos ?? 0), mp = +(d?.meta_pecas ?? 0);
   const perf = div(sv + pc, ms + mp);
+  const pass = +(d?.passagens ?? 0);
   const ideal = IDEAL[semAcento(d?.departamento ?? "")] ?? 0.31;
   const margem = div(+(d?.margem ?? 0), pc);
 
@@ -135,9 +136,9 @@ export function MinhaPerformance() {
           <>
             <div className="grid gap-3 sm:grid-cols-2">
               {ms > 0 || sv > 0 ? (
-                <Kpi label="Serviços" value={brl(sv)} sub={<span>Meta {brl(ms)} · <b className={tone(div(sv, ms))}>{pct(div(sv, ms))}</b><br />Projeção {brl(proj(sv))} ({pct(div(proj(sv), ms))})<br />Precisa por dia {brl(Math.max(0, ms - sv) / rest)}</span>} />
+                <Kpi label="Serviços" value={brl(sv)} sub={<span>Meta {brl(ms)} · <b className={tone(div(sv, ms))}>{pct(div(sv, ms))}</b><br />Projeção {brl(proj(sv))} ({pct(div(proj(sv), ms))})<br />Precisa por dia {brl(Math.max(0, ms - sv) / rest)}<br />Ticket médio {pass ? <b>{brl(div(sv, pass))}</b> : "—"}{pass ? ` · ${uni(pass)} passagens` : ""}</span>} />
               ) : null}
-              <Kpi label="Peças" value={brl(pc)} sub={<span>Meta {brl(mp)} · <b className={tone(div(pc, mp))}>{pct(div(pc, mp))}</b><br />Projeção {brl(proj(pc))} ({pct(div(proj(pc), mp))})<br />Precisa por dia {brl(Math.max(0, mp - pc) / rest)}</span>} />
+              <Kpi label="Peças" value={brl(pc)} sub={<span>Meta {brl(mp)} · <b className={tone(div(pc, mp))}>{pct(div(pc, mp))}</b><br />Projeção {brl(proj(pc))} ({pct(div(proj(pc), mp))})<br />Precisa por dia {brl(Math.max(0, mp - pc) / rest)}<br />Ticket médio {pass ? <b>{brl(div(pc, pass))}</b> : "—"}{pass ? ` · ${uni(pass)} passagens` : ""}</span>} />
               <Kpi label="Margem de peças" value={pc ? pct(margem) : "—"} sub={<span>Ideal do departamento {pct(ideal)}{pc ? <> · <b className={tone(div(margem, ideal))}>{margem >= ideal ? "na média ou acima" : "abaixo do ideal"}</b></> : null}</span>} />
               <Kpi label="Posição no ranking" value={d.posicao ? `${d.posicao}º de ${d.participantes}` : "—"} sub={<span>Sua performance <b className={tone(perf)}>{pct(perf)}</b>{d.perf_lider ? <> · líder {pct(+d.perf_lider)}{d.posicao !== 1 ? ` (faltam ${pct(Math.max(0, +d.perf_lider - perf))})` : " — você é a líder!"}</> : null}</span>} />
             </div>
